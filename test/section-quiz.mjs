@@ -82,8 +82,8 @@ function startServer() {
   });
 }
 
-const STUB_V31 = `const C="poe-quiz-v31",F=["./","./index.html","./POE_Quiz_singlefile.html","./manifest.json","./icon.svg","./icon-192.png","./icon-512.png"];
-self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(async c=>{await c.addAll(F); await c.put("marker-v31", new Response("old-cache"));}));self.skipWaiting()});
+const STUB_V32 = `const C="poe-quiz-v32",F=["./","./index.html","./POE_Quiz_singlefile.html","./manifest.json","./icon.svg","./icon-192.png","./icon-512.png"];
+self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(async c=>{await c.addAll(F); await c.put("marker-v32", new Response("old-cache"));}));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener("fetch",e=>{e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)))});
 `;
@@ -141,7 +141,7 @@ function checkBank() {
   const bank = eval(html.slice(start + "const BANK = ".length, end + 1));
   const hash = crypto.createHash("sha256").update(JSON.stringify(bank)).digest("hex");
   ok(bank.length === 373, "bank has 373 questions");
-  ok(hash === "9e5c5c8d86d91de72f52955c925dc5fd00e23a3c4c397849da7a9a5510287dbc", "remaining question wording, answers, and citations match");
+  ok(hash === "476d220ab296756a59149f0e33d16428aab97da235dbd9ddad9d2935691ae375", "remaining question wording, answers, and citations match");
   const eboi = bank.find(b => b[1].includes("EBOI eastbound"));
   ok(eboi && eboi[1] === "A driver crosses the EBOI eastbound scale with a 10-axle combination that weighs 119,260 lbs. The truck is registered for 120,000 lbs and does not have a permit. Which code section would you use to cite operating without the required permit, and what permit does the combination need?" && eboi[2] === "I.C. 49-1004; an EL/EW permit up to 129,000 lbs" && eboi[3].join("|") === "I.C. 49-1010(3); a reducible oversize permit|I.C. 49-1001(3); an EL/EW permit|I.C. 49-1004(3); a 192,000 lbs permit" && eboi[4] === "Worksheet #23." && eboi[5] === "I.C. 49-1004(1); ITD POE Weight Worksheet p.8", "worksheet 23 stem has the scale context and the same answer");
   const cargo = bank.find(b => b[1].includes("not a truck tractor"));
@@ -180,7 +180,9 @@ function checkBank() {
   ok(bank.filter(b => b[4].includes("not the I.C. 49-1011(3) allowance")).length === 2, "the VLS threshold is not described as that allowance");
   const deployCode = bank.find(b => b[2] === "I.C. 49-1001(10)(e)");
   ok(deployCode && deployCode[5] === "I.C. 49-1001(10)(e); ITD DMV/POE Policy Manual 105.16" && deployCode[1].includes("Which current code applies") && deployCode[4].includes("fully deployed or fully raised") && deployCode[4].includes("older I.C. 49-1001(11)(e)"), "failure to deploy is keyed to current 49-1001(10)(e), with the manual's older 11(e) noted");
-  ok(!bank.some(b => b[2].includes("49-1001(11)(e)") || b[5].includes("49-1001(11)(e)") || (b[3] || []).some(o => o.includes("49-1001(11)(e)"))), "49-1001(11)(e) is not offered as a current answer or citation");
+  ok(!bank.some(b => b[2] === "I.C. 49-1001(11)(e)" || (b[3] || []).includes("I.C. 49-1001(11)(e)")), "49-1001(11)(e) is not a keyed choice");
+  const order = bank.find(b => b[1].includes("in what order must they be written"));
+  ok(order && order[1].startsWith("While weighing a commercial vehicle equipped with a variable load suspension (VLS) axle") && order[1].includes("2,000 lbs") && order[2] === "The weight citation first, then the failure to fully deploy the VLS axle" && order[3].join("|") === "The failure-to-deploy citation first, then the weight citation|Only the failure-to-deploy citation|Either citation first" && order[4].startsWith("A citation for the weight violation must be issued before the failure-to-deploy violation is written.") && order[5] === "I.C. 49-1001(11)(e); ITD DMV/POE Policy Manual 105.16", "the citation-order stem is self-contained and cites 49-1001(11)(e) first");
   const deployed = bank.find(b => b[1].includes("axle is deployed. How is the group"));
   ok(deployed && deployed[2].includes("individually, or find the VLS axle weight by prequalification") && deployed[4].includes("One of those methods is used, not both"), "a deployed VLS axle is weighed individually or by prequalification, not both");
   ok(bank.filter(b => b[5] === "ITD DMV/POE Policy Manual 105.17").length === 2, "the air-suspension questions cite 105.17");
@@ -188,7 +190,7 @@ function checkBank() {
   ok(bank.some(b => b[1].includes("Rule 18 and Rule 19")), "the existing Rule 18 question stays");
   ok(!/\bD3\b/.test(html), "no D3 name added");
   ok(html.includes("district supervisor"), "existing district wording kept");
-  ok(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").includes('const C="poe-quiz-v32"'), "service worker cache is v32");
+  ok(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").includes('const C="poe-quiz-v33"'), "service worker cache is v33");
   const counts = {};
   bank.forEach(b => { counts[b[0]] = (counts[b[0]] || 0) + 1; });
   ok(counts.wt === 78 && counts.size === 67 && counts.haz === 41 && counts.sec === 30 && counts.eqp === 32 && counts.rov === 34 && counts.wim === 23 && counts.reg === 68, "WIM/bypass is 23 and every other section count is unchanged");
@@ -531,7 +533,7 @@ async function main() {
     ok(eboiView.q.includes("EBOI eastbound scale") && eboiView.q.includes("operating without the required permit") && eboiView.marked.includes("I.C. 49-1004; an EL/EW permit up to 129,000 lbs"), "resume opens the rewritten question with the saved permit answer marked");
     await page.evaluate(() => localStorage.clear());
 
-    const addedIds = ["wt:1tv2nsn", "wt:1jrg7pf", "wt:1c9d28q", "wt:779bej", "wt:lq1k8w", "wt:1q13yda", "wt:jkv47b", "wt:edenc4"];
+    const addedIds = ["wt:1tv2nsn", "wt:1jrg7pf", "wt:jdjkly", "wt:779bej", "wt:lq1k8w", "wt:1q13yda", "wt:jkv47b", "wt:edenc4"];
     await page.evaluate(addedIds => {
       const { QID, ITEMS, SECTIONS, KEY } = POE;
       const added = new Set(addedIds);
@@ -644,6 +646,30 @@ async function main() {
     await page.waitForSelector(".opt.ok");
     const markedCode = await page.$eval(".opt.ok", el => el.textContent);
     ok(markedCode.includes("I.C. 49-1001(10)(e)") && !markedCode.includes("49-1001(11)(e)"), "resume marks the current 49-1001(10)(e) choice correct");
+    await page.evaluate(() => localStorage.clear());
+    await page.evaluate(oldId => {
+      const { QID, ITEMS, SECTIONS, KEY } = POE;
+      const wt = ITEMS.filter(it => it.sec === "wt");
+      const target = wt.find(it => it.q.includes("in what order must they be written"));
+      const idx = wt.indexOf(target);
+      const deck = wt.map(QID);
+      deck[idx] = oldId;
+      const answers = {};
+      answers[oldId] = "The weight citation first, then the failure to fully deploy the VLS axle";
+      const sections = {};
+      SECTIONS.forEach(s => { sections[s.id] = { shuffle: false, deck: [], pos: 0, answers: {}, finished: false }; });
+      sections.wt = { shuffle: false, deck, pos: idx, answers, finished: false };
+      localStorage.setItem(KEY, JSON.stringify({ v: 2, sections, mixed: { shuffle: true, filter: "all", deck: [], pos: 0, answers: {}, finished: false }, legacy: null }));
+    }, "wt:1c9d28q");
+    await page.reload({ waitUntil: "load" });
+    await page.waitForSelector("#dash");
+    const orderMove = await page.evaluate(oldId => {
+      const it = POE.ITEMS.find(item => item.q.includes("in what order must they be written"));
+      const id = POE.QID(it);
+      const sess = POE.state().sections.wt;
+      return { id, inDeck: sess.deck.includes(id), oldInDeck: sess.deck.includes(oldId), saved: sess.answers[id], cite: it.cite };
+    }, "wt:1c9d28q");
+    ok(orderMove.id === "wt:jdjkly" && orderMove.inDeck && !orderMove.oldInDeck && orderMove.saved === "The weight citation first, then the failure to fully deploy the VLS axle" && orderMove.cite.startsWith("I.C. 49-1001(11)(e);"), "a save under the old citation-order wording still counts (" + JSON.stringify(orderMove) + ")");
     await page.evaluate(() => localStorage.clear());
     await page.evaluate(oldId => {
       const { QID, ITEMS, SECTIONS, KEY } = POE;
@@ -1100,34 +1126,34 @@ async function main() {
     ok(page.__errors.length === 0, "no script errors during the quiz: " + page.__errors.join(" | "));
 
     const keysBeforeUpdate = await page.evaluate(async () => await caches.keys());
-    ok(keysBeforeUpdate.includes("poe-quiz-v32"), "normal load installs the v32 cache: " + keysBeforeUpdate.join(","));
+    ok(keysBeforeUpdate.includes("poe-quiz-v33"), "normal load installs the v33 cache: " + keysBeforeUpdate.join(","));
   } finally {
     await browser.close();
   }
 
   const browser2 = await launch();
   try {
-    server.setSw(STUB_V31);
+    server.setSw(STUB_V32);
     const page = await newPage(browser2);
     await page.goto(server.base, { waitUntil: "load" });
     await page.waitForSelector("#dash");
-    const firstKeys = await waitKeys(page, keys => keys.includes("poe-quiz-v31"), 15000);
-    ok(firstKeys.includes("poe-quiz-v31"), "first worker cache is the live v31: " + firstKeys.join(","));
+    const firstKeys = await waitKeys(page, keys => keys.includes("poe-quiz-v32"), 15000);
+    ok(firstKeys.includes("poe-quiz-v32"), "first worker cache is the live v32: " + firstKeys.join(","));
     server.setSw(null);
     await page.reload({ waitUntil: "load" });
-    const nextKeys = await waitKeys(page, keys => keys.length === 1 && keys[0] === "poe-quiz-v32", 15000);
-    ok(nextKeys.length === 1 && nextKeys[0] === "poe-quiz-v32", "updating the worker drops v31 and keeps v32: " + nextKeys.join(","));
+    const nextKeys = await waitKeys(page, keys => keys.length === 1 && keys[0] === "poe-quiz-v33", 15000);
+    ok(nextKeys.length === 1 && nextKeys[0] === "poe-quiz-v33", "updating the worker drops v32 and keeps v33: " + nextKeys.join(","));
     const cached = await page.evaluate(async () => {
       const keys = await caches.keys();
       const named = keys[0] ? await caches.open(keys[0]) : null;
       const hit = named ? await named.match("./index.html") : null;
       const text = hit ? await hit.text() : "";
-      const marker = named ? await named.match("marker-v31") : null;
-      return { hasApp: text.includes("Section quizzes") && text.includes("v32"), marker: !!marker, len: text.length };
+      const marker = named ? await named.match("marker-v32") : null;
+      return { hasApp: text.includes("Section quizzes") && text.includes("v33"), marker: !!marker, len: text.length };
     });
-    ok(cached.hasApp && cached.marker === false, "v32 cache holds the section quiz and the v31 marker is gone (" + JSON.stringify(cached) + ")");
+    ok(cached.hasApp && cached.marker === false, "v33 cache holds the section quiz and the v32 marker is gone (" + JSON.stringify(cached) + ")");
     const sub = await page.$eval("header .sub", el => el.textContent);
-    ok(sub.includes("v32"), "updated page shows v32");
+    ok(sub.includes("v33"), "updated page shows v33");
     await page.setOfflineMode(true);
     await page.reload({ waitUntil: "load" });
     await page.waitForSelector("#dash");
@@ -1136,7 +1162,7 @@ async function main() {
       n: POE.ITEMS.length,
       sub: document.querySelector("header .sub").textContent
     }));
-    ok(offline.heading === "Section quizzes" && offline.n === 373 && offline.sub.includes("v32"), "offline reload serves the updated quiz and all 373 questions");
+    ok(offline.heading === "Section quizzes" && offline.n === 373 && offline.sub.includes("v33"), "offline reload serves the updated quiz and all 373 questions");
     await page.click('[data-action="start"][data-section="wt"]');
     await page.waitForSelector("h3");
     const offlineQ = await page.$eval("h3", el => el.textContent);
