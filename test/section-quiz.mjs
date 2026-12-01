@@ -82,8 +82,8 @@ function startServer() {
   });
 }
 
-const STUB_V34 = `const C="poe-quiz-v34",F=["./","./index.html","./POE_Quiz_singlefile.html","./manifest.json","./icon.svg","./icon-192.png","./icon-512.png"];
-self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(async c=>{await c.addAll(F); await c.put("marker-v34", new Response("old-cache"));}));self.skipWaiting()});
+const STUB_V35 = `const C="poe-quiz-v35",F=["./","./index.html","./POE_Quiz_singlefile.html","./manifest.json","./icon.svg","./icon-192.png","./icon-512.png"];
+self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(async c=>{await c.addAll(F); await c.put("marker-v35", new Response("old-cache"));}));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener("fetch",e=>{e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)))});
 `;
@@ -140,8 +140,8 @@ function checkBank() {
   const end = html.indexOf("];\nconst LETTERS");
   const bank = eval(html.slice(start + "const BANK = ".length, end + 1));
   const hash = crypto.createHash("sha256").update(JSON.stringify(bank)).digest("hex");
-  ok(bank.length === 372, "bank has 372 questions");
-  ok(hash === "28752e32a046ee87c98560451e4aefc99230e36a1bda5d91f266caae281ef85a", "remaining question wording, answers, and citations match");
+  ok(bank.length === 371, "bank has 371 questions");
+  ok(hash === "63a077f3ffc5ee7a41612713148128b9c358de615c8890eb50bc12b70b39a85d", "remaining question wording, answers, and citations match");
   const eboi = bank.find(b => b[1].includes("EBOI eastbound"));
   ok(eboi && eboi[1] === "A driver crosses the EBOI eastbound scale with a 10-axle combination that weighs 119,260 lbs. The truck is registered for 120,000 lbs and does not have a permit. Which code section would you use to cite operating without the required permit, and what permit does the combination need?" && eboi[2] === "I.C. 49-1004; an EL/EW permit up to 129,000 lbs" && eboi[3].join("|") === "I.C. 49-1010(3); a reducible oversize permit|I.C. 49-1001(3); an EL/EW permit|I.C. 49-1004(3); a 192,000 lbs permit" && eboi[4] === "Worksheet #23." && eboi[5] === "I.C. 49-1004(1); ITD POE Weight Worksheet p.8", "worksheet 23 stem has the scale context and the same answer");
   const cargo = bank.find(b => b[1].includes("not a truck tractor"));
@@ -189,14 +189,16 @@ function checkBank() {
   ok(deployed && deployed[2].includes("individually, or find the VLS axle weight by prequalification") && deployed[4].includes("One of those methods is used, not both"), "a deployed VLS axle is weighed individually or by prequalification, not both");
   ok(bank.filter(b => b[5] === "ITD DMV/POE Policy Manual 105.17").length === 1 && bank.some(b => b[1].includes("before treating that shift as a fault")), "the reweigh air-suspension question stays and cites 105.17");
   ok(!bank.some(b => b[1].includes("What can that air suspension do")), "the spread-axle hump question is gone");
+  ok(!bank.some(b => b[1].includes("295/75R22.5")), "the 1999 tire-width question is gone");
+  ok(bank.some(b => b[1].includes("maximum weight per inch of tire width")) && bank.some(b => b[1].includes("legal weight limit is the LOWEST")), "the other tire-width questions stay");
   ok(!bank.some(b => /VLS|10-foot spread/.test(b[1]) && b[5].includes("105.18")), "the new weighing questions do not use the cut-off 105.18 section");
   ok(bank.some(b => b[1].includes("Rule 18 and Rule 19")), "the existing Rule 18 question stays");
   ok(!/\bD3\b/.test(html), "no D3 name added");
   ok(html.includes("district supervisor"), "existing district wording kept");
-  ok(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").includes('const C="poe-quiz-v35"'), "service worker cache is v35");
+  ok(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").includes('const C="poe-quiz-v36"'), "service worker cache is v36");
   const counts = {};
   bank.forEach(b => { counts[b[0]] = (counts[b[0]] || 0) + 1; });
-  ok(counts.wt === 77 && counts.size === 67 && counts.haz === 41 && counts.sec === 30 && counts.eqp === 32 && counts.rov === 34 && counts.wim === 23 && counts.reg === 68, "Weight is 77 and every other section count is unchanged");
+  ok(counts.wt === 76 && counts.size === 67 && counts.haz === 41 && counts.sec === 30 && counts.eqp === 32 && counts.rov === 34 && counts.wim === 23 && counts.reg === 68, "Weight is 76 and every other section count is unchanged");
 }
 
 async function openHome(page, base) {
@@ -220,7 +222,7 @@ async function main() {
         d3: POE.ITEMS.some(it => (it.q + it.opts.join(" ") + it.expl + it.cite).includes("D3")),
         line: {
           p27: POE.passes(27, 30), p26: POE.passes(26, 30), p28: POE.passes(28, 30),
-          p70: POE.passes(70, 77), p69: POE.passes(69, 77),
+          p69: POE.passes(69, 76), p68: POE.passes(68, 76),
           p61: POE.passes(61, 67), p60: POE.passes(60, 67),
           p37: POE.passes(37, 41), p36: POE.passes(36, 41),
           p32: POE.passes(32, 35), p31: POE.passes(31, 35),
@@ -228,13 +230,13 @@ async function main() {
           r31: POE.passes(31, 34), r30: POE.passes(30, 34),
           w21: POE.passes(21, 23), w20: POE.passes(20, 23),
           g62: POE.passes(62, 68), g61: POE.passes(61, 68),
-          pct27: POE.scorePct(27, 30), pct26: POE.scorePct(26, 30), pct69: POE.scorePct(69, 77), pct70: POE.scorePct(70, 77)
+          pct27: POE.scorePct(27, 30), pct26: POE.scorePct(26, 30), pct68: POE.scorePct(68, 76), pct69: POE.scorePct(69, 76)
         }
       };
     });
-    ok(spot.n === 372 && spot.ans === "34,000 lbs" && spot.district && !spot.d3, "loaded bank keeps lbs wording");
-    ok(spot.line.p27 && !spot.line.p26 && spot.line.p28 && spot.line.p70 && !spot.line.p69 && spot.line.p61 && !spot.line.p60 && spot.line.p37 && !spot.line.p36 && spot.line.e29 && !spot.line.e28 && spot.line.r31 && !spot.line.r30 && spot.line.w21 && !spot.line.w20 && spot.line.g62 && !spot.line.g61, "90% uses an exact ratio for every section length");
-    ok(spot.line.pct27 === "90.0%" && spot.line.pct26 === "86.6%" && spot.line.pct69 === "89.6%" && spot.line.pct70 === "90.9%", "a score under 90% is not displayed as 90%");
+    ok(spot.n === 371 && spot.ans === "34,000 lbs" && spot.district && !spot.d3, "loaded bank keeps lbs wording");
+    ok(spot.line.p27 && !spot.line.p26 && spot.line.p28 && spot.line.p69 && !spot.line.p68 && spot.line.p61 && !spot.line.p60 && spot.line.p37 && !spot.line.p36 && spot.line.e29 && !spot.line.e28 && spot.line.r31 && !spot.line.r30 && spot.line.w21 && !spot.line.w20 && spot.line.g62 && !spot.line.g61, "90% uses an exact ratio for every section length");
+    ok(spot.line.pct27 === "90.0%" && spot.line.pct26 === "86.6%" && spot.line.pct68 === "89.4%" && spot.line.pct69 === "90.7%", "a score under 90% is not displayed as 90%");
 
     async function putMisses(spec) {
       await page.evaluate(spec => {
@@ -257,7 +259,7 @@ async function main() {
     const line = {};
     for (const id of ["sec", "wt", "size", "haz", "eqp", "rov", "wim", "reg"]) line[id] = await card(page, id);
     ok(line.sec.status === "pass" && line.sec.correct === "27" && line.sec.score === "90.0%" && line.sec.answered === "30", "27/30 is exactly 90% and passes");
-    ok(line.wt.status === "pass" && line.wt.correct === "70" && line.wt.answered === "77" && line.wt.score === "90.9%", "70/77 passes and 69/77 does not");
+    ok(line.wt.status === "pass" && line.wt.correct === "69" && line.wt.answered === "76" && line.wt.score === "90.7%", "69/76 passes and 68/76 does not");
     ok(line.size.status === "needs" && line.size.correct === "60" && line.size.score === "89.5%", "60/67 is below 90%");
     ok(line.haz.status === "pass" && line.haz.correct === "37", "37/41 passes");
     ok(line.eqp.status === "pass" && line.eqp.correct === "29" && line.eqp.answered === "32" && line.eqp.score === "90.6%", "29/32 is the Equipment pass line");
@@ -274,7 +276,7 @@ async function main() {
     await page.evaluate(() => localStorage.clear());
     ok(page.__errors.length === 0, "home page has no script errors: " + page.__errors.join(" | "));
 
-    const removed = ["haz:egde7o", "haz:1cig5l", "haz:1fa98sb", "haz:788p4", "haz:fme9xb", "haz:14cn7ir", "haz:d51sr7", "haz:1wb9lbe", "haz:15wpdls", "eqp:15u43op", "eqp:ky5ndd", "eqp:16h2u9", "wt:6pulef", "wt:jkv47b", "wim:19z83yp", "wim:am4rfv", "wim:lke3e3", "wim:1ml6tor", "wim:b4v3e8", "wim:1bdqx0y", "wim:8uno3x", "wim:1o7nrjy"];
+    const removed = ["haz:egde7o", "haz:1cig5l", "haz:1fa98sb", "haz:788p4", "haz:fme9xb", "haz:14cn7ir", "haz:d51sr7", "haz:1wb9lbe", "haz:15wpdls", "eqp:15u43op", "eqp:ky5ndd", "eqp:16h2u9", "wt:6pulef", "wt:jkv47b", "wt:csjkt6", "wim:19z83yp", "wim:am4rfv", "wim:lke3e3", "wim:1ml6tor", "wim:b4v3e8", "wim:1bdqx0y", "wim:8uno3x", "wim:1o7nrjy"];
     await page.evaluate(removedIds => {
       localStorage.clear();
       const wt = POE.ITEMS.filter(it => it.sec === "wt");
@@ -297,7 +299,7 @@ async function main() {
       },
       rawDeck: POE.state().legacy && POE.state().legacy.raw && POE.state().legacy.raw.deck.slice(0, removedIds.length)
     }), removed);
-    ok(!fromOld.present && !fromOld.wt.hasRemoved && fromOld.wt.len === 77 && fromOld.wt.pos === 1 && fromOld.wt.answered === 2 && JSON.stringify(fromOld.rawDeck) === JSON.stringify(removed), "an older save drops the removed questions, keeps Weight, and stores the original save (" + JSON.stringify(fromOld) + ")");
+    ok(!fromOld.present && !fromOld.wt.hasRemoved && fromOld.wt.len === 76 && fromOld.wt.pos === 1 && fromOld.wt.answered === 2 && JSON.stringify(fromOld.rawDeck) === JSON.stringify(removed), "an older save drops the removed questions, keeps Weight, and stores the original save (" + JSON.stringify(fromOld) + ")");
     const wtOld = await card(page, "wt");
     ok(wtOld.status === "progress" && wtOld.answered === "2" && wtOld.badge === "In progress", "the restored Weight quiz stays in progress");
 
@@ -327,7 +329,7 @@ async function main() {
     await page.reload({ waitUntil: "load" });
     await page.waitForSelector("#dash");
     const orphan = await page.evaluate(removedIds => ({
-      gone: !POE.ITEMS.some(it => /uniform hazardous waste manifest|5,000 gallons of gasoline|only transports hazmat|Liquefied petroleum gas|written incident report|apply to hazmat carriers|shipping papers in the cargo compartment|hazardous MATERIALS regulated under 49 CFR 171-172|nearest rail|fire extinguisher rating is required|disc of what size|regrooved tire|posted bridge limits or seasonal|excepted from the duty to stop|Lewiston bypass sites|Drivewyze's Idaho exception|NOT a PrePass bypass eligibility|checks the USDOT number|how many Idaho sites is PrePass|transponder program and database|join the PrePass bypass system|What can that air suspension do/.test(it.q)),
+      gone: !POE.ITEMS.some(it => /uniform hazardous waste manifest|5,000 gallons of gasoline|only transports hazmat|Liquefied petroleum gas|written incident report|apply to hazmat carriers|shipping papers in the cargo compartment|hazardous MATERIALS regulated under 49 CFR 171-172|nearest rail|fire extinguisher rating is required|disc of what size|regrooved tire|posted bridge limits or seasonal|excepted from the duty to stop|Lewiston bypass sites|Drivewyze's Idaho exception|NOT a PrePass bypass eligibility|checks the USDOT number|how many Idaho sites is PrePass|transponder program and database|join the PrePass bypass system|What can that air suspension do|295\/75R22.5/.test(it.q)),
       hazDeck: POE.state().sections.haz.deck,
       hazHasRemoved: POE.state().sections.haz.deck.some(id => removedIds.includes(id)),
       hazPos: POE.state().sections.haz.pos,
@@ -340,7 +342,7 @@ async function main() {
       legacyKept: !!(POE.state().legacy && POE.state().legacy.raw && JSON.stringify(POE.state().legacy.raw.deck) === JSON.stringify(removedIds))
     }), removed);
     ok(orphan.gone && !orphan.hazHasRemoved && orphan.hazDeck.length === 5 && orphan.hazPos === 2 && orphan.hazAnswers === 3, "a saved HazMat deck drops the removed questions and keeps the rest (" + JSON.stringify(orphan) + ")");
-    ok(orphan.wtPos === 6 && orphan.wtAnswered === 4 && orphan.wtLen === 77, "Weight progress stays when the removed questions are dropped");
+    ok(orphan.wtPos === 6 && orphan.wtAnswered === 4 && orphan.wtLen === 76, "Weight progress stays when the removed questions are dropped");
     ok(orphan.mixedDeck.length === 1 && !orphan.mixedDeck.some(id => removed.includes(id)) && orphan.mixedPos === 0 && orphan.legacyKept, "mixed progress drops the missing questions and the backup save is kept");
     ok((await card(page, "haz")).status === "progress" && (await card(page, "haz")).answered === "3", "HazMat stays in progress after the missing question is ignored");
     ok((await card(page, "wt")).pos === "6" && (await card(page, "wt")).answered === "4" && (await card(page, "wt")).missed === "1", "Weight still shows its saved place and miss");
@@ -556,7 +558,7 @@ async function main() {
     await page.waitForSelector("#dash");
     const grown = await card(page, "wt");
     const hazKept = await card(page, "haz");
-    ok(grown.status === "progress" && grown.badge === "In progress" && grown.len === "77" && grown.answered === "70" && grown.correct === "70" && grown.pos === "70" && !grown.cls.includes("pass"), "a finished 70-question Weight save gains the new questions and does not stay PASS");
+    ok(grown.status === "progress" && grown.badge === "In progress" && grown.len === "76" && grown.answered === "69" && grown.correct === "69" && grown.pos === "69" && !grown.cls.includes("pass"), "a finished earlier Weight save gains the new questions and does not stay PASS");
     ok(hazKept.status === "progress" && hazKept.len === "3" && hazKept.pos === "1" && hazKept.answered === "1", "a short HazMat save is not filled with the new Weight questions");
     const boundary = await page.evaluate(() => {
       const sess = POE.state().sections.wt;
@@ -578,7 +580,7 @@ async function main() {
         high: high.status + " " + high.correct + "/" + high.deck.length
       };
     });
-    ok(boundary.low === "needs 69/77" && boundary.high === "pass 70/77", "69/77 is below 90% and 70/77 passes (" + JSON.stringify(boundary) + ")");
+    ok(boundary.low === "needs 68/76" && boundary.high === "pass 69/76", "68/76 is below 90% and 69/76 passes (" + JSON.stringify(boundary) + ")");
     await page.evaluate(addedIds => {
       const { QID, ITEMS, SECTIONS, KEY } = POE;
       const added = new Set(addedIds);
@@ -607,8 +609,8 @@ async function main() {
     await page.waitForSelector("[data-legacy-banner]");
     const legacyGrown = await card(page, "wt");
     const legacyBanner = await page.$eval("[data-legacy-banner]", el => el.textContent);
-    ok(legacyGrown.status === "progress" && legacyGrown.badge === "In progress" && legacyGrown.len === "77" && legacyGrown.answered === "70" && legacyGrown.pos === "70" && !legacyGrown.cls.includes("pass"), "an older finished Weight quiz is restored in progress, not PASS");
-    ok(legacyBanner.includes("New questions were added") && legacyBanner.includes("not passed") && legacyBanner.includes("question 71 of 77"), "the note says the added Weight questions are not a pass");
+    ok(legacyGrown.status === "progress" && legacyGrown.badge === "In progress" && legacyGrown.len === "76" && legacyGrown.answered === "69" && legacyGrown.pos === "69" && !legacyGrown.cls.includes("pass"), "an older finished Weight quiz is restored in progress, not PASS");
+    ok(legacyBanner.includes("New questions were added") && legacyBanner.includes("not passed") && legacyBanner.includes("question 70 of 76"), "the note says the added Weight questions are not a pass");
     await page.click('[data-action="resume"][data-section="wt"]');
     await page.waitForSelector("h3");
     const resumedNew = await page.$eval("h3", el => el.textContent);
@@ -778,7 +780,7 @@ async function main() {
     const rov = await card(page, "rov");
     const wim = await card(page, "wim");
     const reg = await card(page, "reg");
-    ok(wt.status === "pass" && wt.badge === "PASS" && wt.missed === "2" && wt.answered === "77" && wt.correct === "75" && wt.score === "97.4%", "a finished Weight score of 75/77 stays PASS");
+    ok(wt.status === "pass" && wt.badge === "PASS" && wt.missed === "2" && wt.answered === "76" && wt.correct === "74" && wt.score === "97.3%", "a finished Weight score of 74/76 stays PASS");
     ok(size.status === "needs" && size.badge === "NEEDS WORK" && size.missed === "7" && size.answered === "67" && size.correct === "60" && size.score === "89.5%" && size.cls.includes("needs"), "60/67 is below 90% and is NEEDS WORK");
     ok(sec.status === "pass" && sec.missed === "1" && sec.badge === "PASS", "1 missed is PASS");
     ok(eqp.status === "pass" && eqp.missed === "0" && eqp.badge === "PASS", "0 missed is PASS");
@@ -939,8 +941,8 @@ async function main() {
       size: POE.state().sections.size.deck.length,
       placed: POE.state().legacy.placed
     }));
-    ok(legacy.status === "progress" && legacy.badge === "In progress" && legacy.pos === "10" && legacy.answered === "4" && legacy.correct === "4" && legacy.len === "77", "a saved full Weight quiz restores its place and lbs answers");
-    ok(banner.includes("Weight") && banner.includes("question 11 of 77") && banner.includes("4 answered"), "migration tells you where the old quiz was restored");
+    ok(legacy.status === "progress" && legacy.badge === "In progress" && legacy.pos === "10" && legacy.answered === "4" && legacy.correct === "4" && legacy.len === "76", "a saved full Weight quiz restores its place and lbs answers");
+    ok(banner.includes("Weight") && banner.includes("question 11 of 76") && banner.includes("4 answered"), "migration tells you where the old quiz was restored");
     ok(legacyStore.v1 === null && legacyStore.placed === "wt" && legacyStore.size === 0, "old key is retired only after the backup exists, and other sections stay empty");
     ok(JSON.stringify(legacyStore.arch.deck) === JSON.stringify(legacyStore.raw.deck) && legacyStore.arch.pos === 10 && Object.keys(legacyStore.arch.answers).length === 4, "original save is kept in the backup and in the new record");
     ok((await card(page, "size")).status === "new" && (await card(page, "size")).badge === "Not started", "restoring Weight does not mark Size");
@@ -954,7 +956,7 @@ async function main() {
       wt: POE.state().sections.wt.deck.length
     }));
     ok((await card(page, "wt")).status === "new" && afterRestart.wt === 0, "restart clears only the Weight quiz");
-    ok(JSON.stringify(afterRestart.arch.deck) === JSON.stringify(archBefore.deck) && afterRestart.rawDeck === 77, "restart does not erase the backed-up save");
+    ok(JSON.stringify(afterRestart.arch.deck) === JSON.stringify(archBefore.deck) && afterRestart.rawDeck === 76, "restart does not erase the backed-up save");
 
     await page.evaluate(() => localStorage.clear());
     await page.evaluate(() => {
@@ -1056,7 +1058,7 @@ async function main() {
     const hazRow = await page.$eval('[data-mixed-section="haz"]', el => ({ status: el.dataset.status, text: el.textContent }));
     const wtRow = await page.$eval('[data-mixed-section="wt"]', el => ({ status: el.dataset.status, text: el.textContent }));
     const sizeRow = await page.$eval('[data-mixed-section="size"]', el => el.dataset.status);
-    ok(fullMixed.len === "372" && fullMixed.pos === "100" && fullMixed.badge === "NEEDS WORK", "a finished 372-question save keeps its place and is not given one overall PASS");
+    ok(fullMixed.len === "371" && fullMixed.pos === "100" && fullMixed.badge === "NEEDS WORK", "a finished 371-question save keeps its place and is not given one overall PASS");
     ok(hazRow.status === "needs" && hazRow.text.includes("NEEDS WORK"), "HazMat at 36/41 in the old mixed quiz is below 90%");
     ok(wtRow.status === "pass" && wtRow.text.includes("PASS"), "Weight with 2 misses in the old mixed quiz passes that section");
     ok(sizeRow === "pass", "a perfect Size section inside the finished mixed quiz passes");
@@ -1156,34 +1158,34 @@ async function main() {
     ok(page.__errors.length === 0, "no script errors during the quiz: " + page.__errors.join(" | "));
 
     const keysBeforeUpdate = await page.evaluate(async () => await caches.keys());
-    ok(keysBeforeUpdate.includes("poe-quiz-v35"), "normal load installs the v35 cache: " + keysBeforeUpdate.join(","));
+    ok(keysBeforeUpdate.includes("poe-quiz-v36"), "normal load installs the v36 cache: " + keysBeforeUpdate.join(","));
   } finally {
     await browser.close();
   }
 
   const browser2 = await launch();
   try {
-    server.setSw(STUB_V34);
+    server.setSw(STUB_V35);
     const page = await newPage(browser2);
     await page.goto(server.base, { waitUntil: "load" });
     await page.waitForSelector("#dash");
-    const firstKeys = await waitKeys(page, keys => keys.includes("poe-quiz-v34"), 15000);
-    ok(firstKeys.includes("poe-quiz-v34"), "first worker cache is the live v34: " + firstKeys.join(","));
+    const firstKeys = await waitKeys(page, keys => keys.includes("poe-quiz-v35"), 15000);
+    ok(firstKeys.includes("poe-quiz-v35"), "first worker cache is the live v35: " + firstKeys.join(","));
     server.setSw(null);
     await page.reload({ waitUntil: "load" });
-    const nextKeys = await waitKeys(page, keys => keys.length === 1 && keys[0] === "poe-quiz-v35", 15000);
-    ok(nextKeys.length === 1 && nextKeys[0] === "poe-quiz-v35", "updating the worker drops v34 and keeps v35: " + nextKeys.join(","));
+    const nextKeys = await waitKeys(page, keys => keys.length === 1 && keys[0] === "poe-quiz-v36", 15000);
+    ok(nextKeys.length === 1 && nextKeys[0] === "poe-quiz-v36", "updating the worker drops v35 and keeps v36: " + nextKeys.join(","));
     const cached = await page.evaluate(async () => {
       const keys = await caches.keys();
       const named = keys[0] ? await caches.open(keys[0]) : null;
       const hit = named ? await named.match("./index.html") : null;
       const text = hit ? await hit.text() : "";
-      const marker = named ? await named.match("marker-v34") : null;
-      return { hasApp: text.includes("Section quizzes") && text.includes("v35"), marker: !!marker, len: text.length };
+      const marker = named ? await named.match("marker-v35") : null;
+      return { hasApp: text.includes("Section quizzes") && text.includes("v36"), marker: !!marker, len: text.length };
     });
-    ok(cached.hasApp && cached.marker === false, "v35 cache holds the section quiz and the v34 marker is gone (" + JSON.stringify(cached) + ")");
+    ok(cached.hasApp && cached.marker === false, "v36 cache holds the section quiz and the v35 marker is gone (" + JSON.stringify(cached) + ")");
     const sub = await page.$eval("header .sub", el => el.textContent);
-    ok(sub.includes("v35"), "updated page shows v35");
+    ok(sub.includes("v36"), "updated page shows v36");
     await page.setOfflineMode(true);
     await page.reload({ waitUntil: "load" });
     await page.waitForSelector("#dash");
@@ -1192,7 +1194,7 @@ async function main() {
       n: POE.ITEMS.length,
       sub: document.querySelector("header .sub").textContent
     }));
-    ok(offline.heading === "Section quizzes" && offline.n === 372 && offline.sub.includes("v35"), "offline reload serves the updated quiz and all 372 questions");
+    ok(offline.heading === "Section quizzes" && offline.n === 371 && offline.sub.includes("v36"), "offline reload serves the updated quiz and all 371 questions");
     await page.click('[data-action="start"][data-section="wt"]');
     await page.waitForSelector("h3");
     const offlineQ = await page.$eval("h3", el => el.textContent);
