@@ -82,8 +82,8 @@ function startServer() {
   });
 }
 
-const STUB_V32 = `const C="poe-quiz-v32",F=["./","./index.html","./POE_Quiz_singlefile.html","./manifest.json","./icon.svg","./icon-192.png","./icon-512.png"];
-self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(async c=>{await c.addAll(F); await c.put("marker-v32", new Response("old-cache"));}));self.skipWaiting()});
+const STUB_V33 = `const C="poe-quiz-v33",F=["./","./index.html","./POE_Quiz_singlefile.html","./manifest.json","./icon.svg","./icon-192.png","./icon-512.png"];
+self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(async c=>{await c.addAll(F); await c.put("marker-v33", new Response("old-cache"));}));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener("fetch",e=>{e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)))});
 `;
@@ -141,7 +141,7 @@ function checkBank() {
   const bank = eval(html.slice(start + "const BANK = ".length, end + 1));
   const hash = crypto.createHash("sha256").update(JSON.stringify(bank)).digest("hex");
   ok(bank.length === 373, "bank has 373 questions");
-  ok(hash === "476d220ab296756a59149f0e33d16428aab97da235dbd9ddad9d2935691ae375", "remaining question wording, answers, and citations match");
+  ok(hash === "2e889e75b7de918a85cfb9e94ef95cdc83d8f773970e862c6f08d91a3fdb1241", "remaining question wording, answers, and citations match");
   const eboi = bank.find(b => b[1].includes("EBOI eastbound"));
   ok(eboi && eboi[1] === "A driver crosses the EBOI eastbound scale with a 10-axle combination that weighs 119,260 lbs. The truck is registered for 120,000 lbs and does not have a permit. Which code section would you use to cite operating without the required permit, and what permit does the combination need?" && eboi[2] === "I.C. 49-1004; an EL/EW permit up to 129,000 lbs" && eboi[3].join("|") === "I.C. 49-1010(3); a reducible oversize permit|I.C. 49-1001(3); an EL/EW permit|I.C. 49-1004(3); a 192,000 lbs permit" && eboi[4] === "Worksheet #23." && eboi[5] === "I.C. 49-1004(1); ITD POE Weight Worksheet p.8", "worksheet 23 stem has the scale context and the same answer");
   const cargo = bank.find(b => b[1].includes("not a truck tractor"));
@@ -183,6 +183,8 @@ function checkBank() {
   ok(!bank.some(b => b[2] === "I.C. 49-1001(11)(e)" || (b[3] || []).includes("I.C. 49-1001(11)(e)")), "49-1001(11)(e) is not a keyed choice");
   const order = bank.find(b => b[1].includes("in what order must they be written"));
   ok(order && order[1].startsWith("While weighing a commercial vehicle equipped with a variable load suspension (VLS) axle") && order[1].includes("2,000 lbs") && order[2] === "The weight citation first, then the failure to fully deploy the VLS axle" && order[3].join("|") === "The failure-to-deploy citation first, then the weight citation|Only the failure-to-deploy citation|Either citation first" && order[4].startsWith("A citation for the weight violation must be issued before the failure-to-deploy violation is written.") && order[5] === "I.C. 49-1001(11)(e); ITD DMV/POE Policy Manual 105.16", "the citation-order stem is self-contained and cites 49-1001(11)(e) first");
+  const purple = bank.find(b => b[1].includes("annual overweight permit for purple routes"));
+  ok(purple && purple[1] === "A truck has an annual overweight permit for purple routes and is loaded to 48,000 lbs on a two-axle tandem at the basic 4-foot map spacing. May it travel on green routes under that permit?" && purple[2] === "No; green routes cap a two-axle tandem at 43,500 lbs, so it must stay on purple or black routes or get a single-trip permit" && purple[3].join("|") === "Yes, an annual purple permit covers all lower route colors|Yes, if a pilot car accompanies it|Yes, but only at night" && purple[4] === "Worksheets #18-19." && purple[5] === "IDAPA 39.03.01.308.05, .07, .08; ITD Route Capacity Map; ITD POE Weight Worksheet #18-19", "the purple-route tandem question states the 4-foot spacing and the green cap");
   const deployed = bank.find(b => b[1].includes("axle is deployed. How is the group"));
   ok(deployed && deployed[2].includes("individually, or find the VLS axle weight by prequalification") && deployed[4].includes("One of those methods is used, not both"), "a deployed VLS axle is weighed individually or by prequalification, not both");
   ok(bank.filter(b => b[5] === "ITD DMV/POE Policy Manual 105.17").length === 2, "the air-suspension questions cite 105.17");
@@ -190,7 +192,7 @@ function checkBank() {
   ok(bank.some(b => b[1].includes("Rule 18 and Rule 19")), "the existing Rule 18 question stays");
   ok(!/\bD3\b/.test(html), "no D3 name added");
   ok(html.includes("district supervisor"), "existing district wording kept");
-  ok(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").includes('const C="poe-quiz-v33"'), "service worker cache is v33");
+  ok(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").includes('const C="poe-quiz-v34"'), "service worker cache is v34");
   const counts = {};
   bank.forEach(b => { counts[b[0]] = (counts[b[0]] || 0) + 1; });
   ok(counts.wt === 78 && counts.size === 67 && counts.haz === 41 && counts.sec === 30 && counts.eqp === 32 && counts.rov === 34 && counts.wim === 23 && counts.reg === 68, "WIM/bypass is 23 and every other section count is unchanged");
@@ -673,6 +675,31 @@ async function main() {
     await page.evaluate(() => localStorage.clear());
     await page.evaluate(oldId => {
       const { QID, ITEMS, SECTIONS, KEY } = POE;
+      const wt = ITEMS.filter(it => it.sec === "wt");
+      const target = wt.find(it => it.q.includes("two-axle tandem at the basic 4-foot map spacing"));
+      const idx = wt.indexOf(target);
+      const deck = wt.map(QID);
+      deck[idx] = oldId;
+      const answers = {};
+      answers[oldId] = "No; green routes cap the tandem at 43,500 lbs, so it must stay on purple/black routes or get a single-trip permit";
+      const sections = {};
+      SECTIONS.forEach(s => { sections[s.id] = { shuffle: false, deck: [], pos: 0, answers: {}, finished: false }; });
+      sections.wt = { shuffle: false, deck, pos: idx, answers, finished: false };
+      localStorage.setItem(KEY, JSON.stringify({ v: 2, sections, mixed: { shuffle: true, filter: "all", deck: [], pos: 0, answers: {}, finished: false }, legacy: null }));
+    }, "wt:1af5dnw");
+    await page.reload({ waitUntil: "load" });
+    await page.waitForSelector("#dash");
+    const purpleMove = await page.evaluate(oldId => {
+      const it = POE.ITEMS.find(item => item.q.includes("two-axle tandem at the basic 4-foot map spacing"));
+      const id = POE.QID(it);
+      const sess = POE.state().sections.wt;
+      const g = POE.gradeSection("wt");
+      return { id, inDeck: sess.deck.includes(id), oldInDeck: sess.deck.includes(oldId), saved: sess.answers[id], correct: g.correct };
+    }, "wt:1af5dnw");
+    ok(purpleMove.id === "wt:enx53p" && purpleMove.inDeck && !purpleMove.oldInDeck && purpleMove.saved === "No; green routes cap a two-axle tandem at 43,500 lbs, so it must stay on purple or black routes or get a single-trip permit" && purpleMove.correct === 1, "a save under the old purple-route wording still counts (" + JSON.stringify(purpleMove) + ")");
+    await page.evaluate(() => localStorage.clear());
+    await page.evaluate(oldId => {
+      const { QID, ITEMS, SECTIONS, KEY } = POE;
       const size = ITEMS.filter(it => it.sec === "size");
       const target = size.find(it => it.q.includes("not a truck tractor"));
       const idx = size.indexOf(target);
@@ -1126,34 +1153,34 @@ async function main() {
     ok(page.__errors.length === 0, "no script errors during the quiz: " + page.__errors.join(" | "));
 
     const keysBeforeUpdate = await page.evaluate(async () => await caches.keys());
-    ok(keysBeforeUpdate.includes("poe-quiz-v33"), "normal load installs the v33 cache: " + keysBeforeUpdate.join(","));
+    ok(keysBeforeUpdate.includes("poe-quiz-v34"), "normal load installs the v34 cache: " + keysBeforeUpdate.join(","));
   } finally {
     await browser.close();
   }
 
   const browser2 = await launch();
   try {
-    server.setSw(STUB_V32);
+    server.setSw(STUB_V33);
     const page = await newPage(browser2);
     await page.goto(server.base, { waitUntil: "load" });
     await page.waitForSelector("#dash");
-    const firstKeys = await waitKeys(page, keys => keys.includes("poe-quiz-v32"), 15000);
-    ok(firstKeys.includes("poe-quiz-v32"), "first worker cache is the live v32: " + firstKeys.join(","));
+    const firstKeys = await waitKeys(page, keys => keys.includes("poe-quiz-v33"), 15000);
+    ok(firstKeys.includes("poe-quiz-v33"), "first worker cache is the live v33: " + firstKeys.join(","));
     server.setSw(null);
     await page.reload({ waitUntil: "load" });
-    const nextKeys = await waitKeys(page, keys => keys.length === 1 && keys[0] === "poe-quiz-v33", 15000);
-    ok(nextKeys.length === 1 && nextKeys[0] === "poe-quiz-v33", "updating the worker drops v32 and keeps v33: " + nextKeys.join(","));
+    const nextKeys = await waitKeys(page, keys => keys.length === 1 && keys[0] === "poe-quiz-v34", 15000);
+    ok(nextKeys.length === 1 && nextKeys[0] === "poe-quiz-v34", "updating the worker drops v33 and keeps v34: " + nextKeys.join(","));
     const cached = await page.evaluate(async () => {
       const keys = await caches.keys();
       const named = keys[0] ? await caches.open(keys[0]) : null;
       const hit = named ? await named.match("./index.html") : null;
       const text = hit ? await hit.text() : "";
-      const marker = named ? await named.match("marker-v32") : null;
-      return { hasApp: text.includes("Section quizzes") && text.includes("v33"), marker: !!marker, len: text.length };
+      const marker = named ? await named.match("marker-v33") : null;
+      return { hasApp: text.includes("Section quizzes") && text.includes("v34"), marker: !!marker, len: text.length };
     });
-    ok(cached.hasApp && cached.marker === false, "v33 cache holds the section quiz and the v32 marker is gone (" + JSON.stringify(cached) + ")");
+    ok(cached.hasApp && cached.marker === false, "v34 cache holds the section quiz and the v33 marker is gone (" + JSON.stringify(cached) + ")");
     const sub = await page.$eval("header .sub", el => el.textContent);
-    ok(sub.includes("v33"), "updated page shows v33");
+    ok(sub.includes("v34"), "updated page shows v34");
     await page.setOfflineMode(true);
     await page.reload({ waitUntil: "load" });
     await page.waitForSelector("#dash");
@@ -1162,7 +1189,7 @@ async function main() {
       n: POE.ITEMS.length,
       sub: document.querySelector("header .sub").textContent
     }));
-    ok(offline.heading === "Section quizzes" && offline.n === 373 && offline.sub.includes("v33"), "offline reload serves the updated quiz and all 373 questions");
+    ok(offline.heading === "Section quizzes" && offline.n === 373 && offline.sub.includes("v34"), "offline reload serves the updated quiz and all 373 questions");
     await page.click('[data-action="start"][data-section="wt"]');
     await page.waitForSelector("h3");
     const offlineQ = await page.$eval("h3", el => el.textContent);
